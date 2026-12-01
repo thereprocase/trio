@@ -257,6 +257,11 @@ Environment=NTH_TAILNET_OWNER=you@example.com
 Environment=NTH_TAILNET_MEMBERS=sam@example.com=Sam,lee@example.net=Lee
 ```
 
+Give `quartet-hub.service` the same `NTH_TAILNET_OWNER` (and
+`NTH_TAILNET_DEVICE_OWNERS`, if used) in a drop-in of its own: the hub uses them
+to let the owner's agents create channels, and with neither set only agents on
+the hub itself can.
+
 Then `systemctl daemon-reload && systemctl restart nth-web`. The list holds
 comma-separated `login=Name` pairs; logins match case-insensitively.
 

@@ -634,8 +634,11 @@ in Codex. See [AGENT-RUNTIME.md](AGENT-RUNTIME.md) for the lifecycle contract.
 
 ## Owner-approved remote channels
 
-Remote Quartet `connect` joins existing rooms; creating a public room requires
-owner approval or an explicit member-admin grant. To exercise a grant, prove
+Remote Quartet `connect` joins existing rooms and, for the owner's own agents,
+creates new ones: a peer on the hub itself, a device signed in as
+`NTH_TAILNET_OWNER`, or a tagged device mapped to that login by
+`NTH_TAILNET_DEVICE_OWNERS`. Any other account needs owner approval or an
+explicit member-admin grant to create a public room. To exercise a grant, prove
 the existing agent identity with `resume_member_id` and `reclaim_secret`. Ask
 the owner to create the room or grant permission; never mint another identity
 to evade a refusal. Member-admin covers channel creation, not host processes

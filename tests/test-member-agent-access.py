@@ -57,6 +57,34 @@ class Access(unittest.TestCase):
         self.assertIsNone(db.execute("SELECT 1 FROM channels WHERE code='forged'").fetchone())
         self.assertIsNone(db.execute("SELECT 1 FROM channels WHERE code='revoked'").fetchone()); db.close()
 
+    def test_owner_login_agents_create_channels_without_a_grant(self):
+        srv._OWNER_APPROVED_CHANNELS = True
+        request = type('R', (), {'client': type('C', (), {'host': '100.64.0.9'})()})()
+        context = type('X', (), {'request_context': type('Q', (), {'request': request})()})()
+        with patch.object(srv.mcp, 'get_context', return_value=context), \
+                patch.dict('os.environ', {'NTH_TAILNET_OWNER': 'Owner@Example.com'}):
+            with patch.object(auth, 'verified_peer_login', return_value='member@example.com'):
+                self.assertEqual(self.connect('by-member')['code'], 'owner_approval_required')
+            with patch.object(auth, 'verified_peer_login', return_value=None):
+                self.assertEqual(self.connect('by-nobody')['code'], 'owner_approval_required')
+            with patch.object(auth, 'verified_peer_login', return_value='owner@example.com'):
+                self.assertEqual(self.connect('by-owner')['action'], 'created')
+        with patch.object(srv.mcp, 'get_context', return_value=context), \
+                patch.dict('os.environ', {'NTH_TAILNET_OWNER': ''}), \
+                patch.object(auth, 'verified_peer_login', return_value='owner@example.com'):
+            self.assertEqual(self.connect('no-owner-set')['code'], 'owner_approval_required')
+
+    def test_hub_local_and_mapped_devices_count_as_owner(self):
+        env = {'NTH_TAILNET_OWNER': 'owner@example.com',
+               'NTH_TAILNET_DEVICE_OWNERS': '100.64.0.7=owner@example.com,100.64.0.8=member@example.com'}
+        with patch.dict('os.environ', env):
+            self.assertTrue(auth.is_owner_peer('127.0.0.1', None))
+            self.assertTrue(auth.is_owner_peer('100.64.0.7', None))
+            self.assertFalse(auth.is_owner_peer('100.64.0.8', None))
+            self.assertFalse(auth.is_owner_peer('100.64.0.9', None))
+            self.assertFalse(auth.is_owner_peer(None, 'owner@example.com'))
+            self.assertFalse(auth.is_owner_peer('not-an-ip', None))
+
     def test_only_owner_can_grant_and_revoke(self):
         self.body = {'member_id': self.agent['member_id'], 'member_admin':True}
         self.handler._handle_member_authority(urlparse('/api/member-authority'), True)

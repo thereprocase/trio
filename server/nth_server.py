@@ -1463,10 +1463,12 @@ def nth_connect(
     response_reclaim_secret = ""
     now = now_iso()
     origin_login = None
+    origin_peer = None
     if _OWNER_APPROVED_CHANNELS:
         try:
             request = mcp.get_context().request_context.request
-            origin_login = authority.verified_peer_login(request.client.host)
+            origin_peer = request.client.host
+            origin_login = authority.verified_peer_login(origin_peer)
         except (AttributeError, LookupError, ValueError, RuntimeError):
             pass  # Local/older transports have no verifiable origin.
     db = get_db()
@@ -1605,8 +1607,10 @@ def nth_connect(
             db.commit()
             action = "reclaimed" if (reclaiming and reclaimed_existing) else "joined"
         else:
-            if _OWNER_APPROVED_CHANNELS and not (
-                    reclaiming and authority.is_member_admin(db, member_id)):
+            if (_OWNER_APPROVED_CHANNELS
+                    and not authority.is_owner_peer(origin_peer, origin_login)
+                    and not (reclaiming
+                             and authority.is_member_admin(db, member_id))):
                 return json.dumps({
                     "error": "Owner approval required to create a channel. Ask the "
                              "owner to create it or grant member-admin permission; "

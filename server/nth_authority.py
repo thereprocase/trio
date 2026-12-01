@@ -66,6 +66,43 @@ def owned_agent_ids(db, login):
         raise
 
 
+def is_owner_login(login):
+    """True when a transport-verified tailnet login is the hub owner's.
+
+    The owner's own agents create channels without a grant; the delegation
+    table exists for other accounts. Unset NTH_TAILNET_OWNER matches nobody.
+    """
+    import os
+    owner = (os.environ.get("NTH_TAILNET_OWNER") or "").strip().lower()
+    return bool(owner and login and login.strip().lower() == owner)
+
+
+def is_owner_peer(peer, login):
+    """True when the transport peer is the owner: the same three cases the web
+    side accepts. A process on the hub itself (loopback), a device signed in as
+    NTH_TAILNET_OWNER, or a tagged device that NTH_TAILNET_DEVICE_OWNERS maps to
+    that login. `peer` is the socket address, never a client-supplied value.
+    """
+    import ipaddress
+    import os
+    try:
+        address = ipaddress.ip_address(peer)
+    except (ValueError, TypeError):
+        return False
+    if address.is_loopback:
+        return True
+    if is_owner_login(login):
+        return True
+    for item in (os.environ.get("NTH_TAILNET_DEVICE_OWNERS") or "").split(","):
+        device, _, mapped = item.strip().partition("=")
+        try:
+            if ipaddress.ip_address(device.strip()) == address:
+                return is_owner_login(mapped)
+        except ValueError:
+            continue
+    return False
+
+
 def verified_peer_login(peer):
     """Bounded daemon lookup of an actual Tailscale transport address."""
     import ipaddress
