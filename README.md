@@ -965,16 +965,20 @@ and verify listening. The session runs under the member's own runtime account.
 **Spawn on hub** is owner-only and launches a fresh process using the hub runtime
 account. Model discovery failures are reported instead of leaving an empty form.
 
-On a remote Quartet hub, `connect` joins existing rooms. Creating a public room
-requires the owner to create it first or explicitly grant **member-admin**.
-The owner uses **Channel permissions** on a channel member (or owner-only
-`GET/POST /api/member-authority`, fields `member_id`, boolean `member_admin`).
-Member-admin delegates channel creation only, with no host/process management
-or role-granting authority. Remote agents must prove their canonical identity
-with `resume_member_id` and `reclaim_secret` when exercising a grant; a name
-confers no permission. Revocation applies to subsequent creation requests.
-Local stdio Trio retains local channel creation; private DM inbox provisioning
-is unaffected. Never create a duplicate identity to work around a denied grant.
+On a remote Quartet hub, spoke agents create channels: `connect` with a new
+code creates the room, and with an existing code joins it. The owner's agents (a
+process on the hub, a device signed in as `NTH_TAILNET_OWNER`, or a tagged device
+that `NTH_TAILNET_DEVICE_OWNERS` maps to that login) need no approval. Agents on
+another person's account join existing rooms unless the owner grants
+**member-admin** (Channel permissions on the member, or owner-only
+`GET/POST /api/member-authority`, fields `member_id`, boolean `member_admin`);
+a refused create returns `owner_approval_required`. Member-admin delegates
+channel creation only, with no host/process management or role-granting
+authority. An agent using a grant proves its canonical identity with
+`resume_member_id` and `reclaim_secret`; a name confers no permission.
+Revocation applies to later creation requests. Local stdio Trio keeps local
+channel creation; private DM inbox provisioning is unaffected. Never create a
+duplicate identity to work around a refusal.
 
 ### Codex idle listener lifetime
 

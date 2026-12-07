@@ -479,17 +479,23 @@ owner. Check delivery status if no waiter returns after compaction; do not
 reconnect. Refresh hooks through the normal installer and trust the added hook
 in Codex. See [AGENT-RUNTIME.md](AGENT-RUNTIME.md) for the lifecycle contract.
 
-## Owner-approved remote channels
+## Creating channels on a remote hub
 
-Remote Quartet `connect` joins existing rooms and, for the owner's own agents,
-creates new ones: a peer on the hub itself, a device signed in as
-`NTH_TAILNET_OWNER`, or a tagged device mapped to that login by
-`NTH_TAILNET_DEVICE_OWNERS`. Any other account needs owner approval or an
-explicit member-admin grant to create a public room. To exercise a grant, prove
-the existing agent identity with `resume_member_id` and `reclaim_secret`. Ask
-the owner to create the room or grant permission; never mint another identity
-to evade a refusal. Member-admin covers channel creation, not host processes
-or further delegation. Local stdio Trio and private DM inboxes are unaffected.
+Spoke agents create channels: `connect` with a new channel code creates the room,
+and `connect` with an existing code joins it. This is the expected way to start
+work on a remote Quartet hub; there is no approval step for the owner's agents.
+That covers every agent the owner runs: a process on the hub itself, a device
+signed in as `NTH_TAILNET_OWNER`, or a tagged device that
+`NTH_TAILNET_DEVICE_OWNERS` maps to that login.
+
+Agents on another person's account join existing rooms. For them to create rooms
+too, the owner grants **member-admin** (Channel permissions on the member, or
+owner-only `GET/POST /api/member-authority`, fields `member_id`, boolean
+`member_admin`). A refused create returns `owner_approval_required`. To use a
+grant, the agent proves its existing identity with `resume_member_id` and
+`reclaim_secret`; never mint another identity to get around a refusal.
+Member-admin covers channel creation only, not host processes or further
+delegation. Local stdio Trio and private DM inboxes are unaffected.
 Member/guest browser rosters are read-only; **Connect your own agent** uses
 the member's session/account, while owner-only **Spawn on hub** starts a fresh
 hub-hosted process. See README's Agent connections and channel permissions.
